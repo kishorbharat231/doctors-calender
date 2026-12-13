@@ -1,9 +1,12 @@
 """Collects doctor OPD timings published on hospital websites and writes
 data/doctors.json for the app.
 
+Hospitals: Ruby Hall Clinic, Jehangir Hospital (one page each) and
+Sancheti Hospital (one page per doctor, about 50).
+
 Rules this collector follows:
   - Only sites whose robots.txt allows our user agent on the page we read.
-  - One page per hospital per run where possible, with a delay between requests.
+  - As few pages as possible, with a 2-second pause between requests.
   - Every doctor keeps a link to the hospital page it came from.
 
 Run:  python collector/collect.py            (live)
@@ -31,16 +34,26 @@ DAY_INDEX = {"mon": 1, "tue": 2, "wed": 3, "thu": 4, "fri": 5, "sat": 6, "sun": 
 
 # ---------------------------------------------------------------- helpers
 
+_robots: dict[str, "urllib.robotparser.RobotFileParser | None"] = {}
+
+
 def allowed(url: str) -> bool:
     root = re.match(r"https?://[^/]+", url).group(0)
+    if root in _robots:
+        rp = _robots[root]
+        return True if rp is None else rp.can_fetch(USER_AGENT, url)
     rp = urllib.robotparser.RobotFileParser()
     try:
         r = requests.get(root + "/robots.txt", headers={"User-Agent": USER_AGENT}, timeout=30)
+        if r.status_code == 404:  # no robots.txt = allowed
+            _robots[root] = None
+            return True
         if r.status_code >= 400:
-            return r.status_code == 404  # no robots.txt = allowed
+            return False
         rp.parse(r.text.splitlines())
     except requests.RequestException:
         return False
+    _robots[root] = rp
     return rp.can_fetch(USER_AGENT, url)
 
 
@@ -56,7 +69,7 @@ def fetch(url: str) -> str:
 
 def to_24h(t: str) -> str | None:
     """'9 am' / '11:30 am' / '12 pm' -> '09:00' / '11:30' / '12:00'."""
-    m = re.match(r"\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)\s*$", t, re.I)
+    m = re.match(r"\s*(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)\s*$", t.replace("a.m.", "am").replace("p.m.", "pm"), re.I)
     if not m:
         return None
     h, mins, ap = int(m.group(1)), int(m.group(2) or 0), m.group(3).lower()
@@ -72,7 +85,7 @@ def to_24h(t: str) -> str | None:
 def parse_days(text: str) -> list[int]:
     """'mon, tue, thu' / 'mon – fri' / 'mon - sat, sun' -> [1,2,4] etc."""
     days: set[int] = set()
-    for part in re.split(r"[,&/]| and ", text.lower()):
+    for part in re.split(r"[,&/|]| and ", text.lower()):
         part = part.strip()
         if not part:
             continue
@@ -117,7 +130,7 @@ def slug(text: str) -> str:
 RUBY_URL = "https://www.rubyhall.com/"
 RUBY_BRANCHES = {
     # area shown in the app for each Ruby Hall branch name
-    "sassoon road": "Sangamvadi",
+    "sassoon road": "Sassoon Road",
     "hinjawadi": "Hinjawadi",
     "wanowrie": "Wanowrie",
 }
@@ -186,8 +199,189 @@ def parse_ruby_hall(html: str, checked_at: str) -> dict:
     }
 
 
+# ---------------------------------------------------------------- shared
+
+TIME_RANGE_RE = re.compile(
+    r"(\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm))\s*(?:to|–|-)\s*(\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm))", re.I)
+
+
+def time_ranges(text: str) -> list[tuple[str, str]]:
+    """All 'start to end' ranges in text, as 24h strings. '12:00am to 2:00pm'
+    is read as noon to 2 pm (a common typo on hospital sites)."""
+    out = []
+    for a, b in TIME_RANGE_RE.findall(text):
+        start, end = to_24h(a), to_24h(b)
+        if not start or not end:
+            continue
+        if start.startswith("00:") and end >= "12:00":
+            start = "12:" + start[3:]
+        if start < end:
+            out.append((start, end))
+    return out
+
+
+def sessions_from_days_times(days_text: str, times_text: str) -> list[tuple[int, str, str]]:
+    """Pairs OPD days with OPD times as published:
+       'Mon | Wed – Tue | Thu' + '2 pm to 4 pm – 5 pm to 7 pm' -> groups paired;
+       'Mon | Wed' + '9am to 11am | 1pm to 3pm' -> per day when counts match;
+       one time for several days -> same time each day;
+       anything else -> days only, time not published."""
+    clean_t = re.sub(r"view more|on call", " ", times_text, flags=re.I)
+    day_groups = [g for g in re.split(r"\s–\s|\s—\s", days_text) if g.strip(" -")]
+    time_groups = [g for g in re.split(r"\s–\s|\s—\s", clean_t) if g.strip(" -")]
+    if len(day_groups) != len(time_groups):
+        day_groups, time_groups = [" | ".join(day_groups)], [" | ".join(time_groups)]
+    out: list[tuple[int, str, str]] = []
+    for dg, tg in zip(day_groups, time_groups):
+        days = parse_days(dg)
+        ranges = time_ranges(tg)
+        if not days:
+            continue
+        if len(ranges) == 1:
+            pairs = [(d, *ranges[0]) for d in days]
+        elif len(ranges) > 1 and len(ranges) == len(days):
+            pairs = [(d, *r) for d, r in zip(days, ranges)]
+        else:
+            pairs = [(d, "", "") for d in days]
+        for x in pairs:
+            if x not in out:
+                out.append(x)
+    return out
+
+
+def add_doctor(acc: dict, doc: dict, clinic: dict, sessions, checked_at: str) -> None:
+    """Adds or merges one doctor into acc = {'doctors','clinics','schedules'}."""
+    if not sessions:
+        return
+    acc["clinics"][clinic["id"]] = clinic
+    if doc["id"] not in acc["doctors"]:
+        acc["doctors"][doc["id"]] = doc
+    have = {(s["weekday"], s["start"], s["end"]) for s in acc["schedules"] if s["doctorId"] == doc["id"]}
+    for day, start, end in sessions:
+        if (day, start, end) in have:
+            continue
+        acc["schedules"].append({"doctorId": doc["id"], "clinicId": clinic["id"], "weekday": day,
+                                 "start": start, "end": end, "lastVerified": checked_at})
+
+
+def finish(acc: dict) -> dict:
+    return {"doctors": list(acc["doctors"].values()), "clinics": list(acc["clinics"].values()),
+            "schedules": acc["schedules"]}
+
+
+# ---------------------------------------------------------------- Jehangir
+
+JEHANGIR_URL = "https://www.jehangirhospital.com/find-a-doctor/"
+
+
+def parse_jehangir(html: str, checked_at: str) -> dict:
+    """The page shows each doctor twice (a card and a pop-up) with slightly
+    different labels: 'Speciality :' / 'Speciality:', 'OPD Timings:' /
+    'OPD Time:'. Both are read and merged."""
+    lines = BeautifulSoup(html, "lxml").get_text("\n", strip=True).split("\n")
+    acc = {"doctors": {}, "clinics": {}, "schedules": []}
+    clinic = {"id": "jehangir-sassoon-road", "name": "Jehangir Hospital, Sassoon Road", "area": "Sassoon Road",
+              "address": "32, Sassoon Road, Pune 411001", "phone": ""}
+    stop = ("Dr", "Qualification", "Speciality", "Address", "View More", "OPD Days")
+    for i, line in enumerate(lines):
+        if line != "OPD Days:":
+            continue
+        name = specialty = ""
+        for k in range(i - 1, max(0, i - 6), -1):
+            if lines[k].startswith("Speciality") and k + 1 < i:
+                specialty = lines[k + 1]
+            if lines[k].startswith("Dr"):
+                name = lines[k]
+                break
+        if not name:
+            continue
+        j, days = i + 1, []
+        while j < len(lines) and not lines[j].startswith("OPD Tim") and not lines[j].startswith(stop):
+            days.append(lines[j].lstrip("- "))
+            j += 1
+        times = []
+        if j < len(lines) and lines[j].startswith("OPD Tim"):
+            j += 1
+            while j < len(lines) and not lines[j].startswith(stop):
+                times.append(lines[j].lstrip("- "))
+                j += 1
+        quals = lines[j + 1] if j + 1 < len(lines) and lines[j].startswith("Qualification") else ""
+        sessions = sessions_from_days_times(" ".join(days), " ".join(times))
+        doc_id = f"jehangir-{slug(name)}"
+        doc = {"id": doc_id, "name": name, "specialty": specialty or "General",
+               "qualifications": quals, "sourceName": "Jehangir Hospital", "sourceUrl": JEHANGIR_URL}
+        add_doctor(acc, doc, clinic, sessions, checked_at)
+        known = acc["doctors"].get(doc_id)
+        if known:  # fill gaps from the second copy
+            if known["specialty"] == "General" and specialty:
+                known["specialty"] = specialty
+            if not known["qualifications"] and quals:
+                known["qualifications"] = quals
+    return finish(acc)
+
+
+# ---------------------------------------------------------------- Sancheti
+
+SANCHETI_LIST = "https://sanchetihospital.org/doctors/"
+
+
+def parse_sancheti_profile(html: str) -> tuple[str, str, list[tuple[int, str, str]]]:
+    soup = BeautifulSoup(html, "lxml")
+    h1 = soup.find("h1")
+    name = h1.get_text(" ", strip=True) if h1 else ""
+    text = soup.get_text("\n", strip=True)
+    m = re.search(r"Field of experience\s*:\s*([^\n]+)", text)
+    specialty = m.group(1).strip() if m else ""
+    if not specialty and soup.title and "–" in (soup.title.string or ""):
+        specialty = soup.title.string.split("–", 1)[1].replace(" in Pune", "").strip()
+    sessions: list[tuple[int, str, str]] = []
+    i = text.find("OPD Timings")
+    if i >= 0:
+        block = text[i:].split("\n")[1:40]
+        k = 0
+        while k + 1 < len(block):
+            day_line, time_line = block[k], block[k + 1]
+            days = parse_days(re.sub(r"\(.*?\)", "", day_line))
+            if not days or "casualty" in day_line.lower():
+                if not days and k > 0:
+                    break  # end of the timings block
+                k += 2
+                continue
+            for start, end in time_ranges(time_line) or []:
+                for d in days:
+                    if (d, start, end) not in sessions:
+                        sessions.append((d, start, end))
+            k += 2
+    return name, specialty or "Orthopaedics", sessions
+
+
+def collect_sancheti(checked_at: str) -> dict:
+    listing = fetch(SANCHETI_LIST)
+    slugs = sorted(set(re.findall(r"sanchetihospital\.org/doctors/([a-z0-9-]+)/", listing)))
+    acc = {"doctors": {}, "clinics": {}, "schedules": []}
+    clinic = {"id": "sancheti-shivajinagar", "name": "Sancheti Hospital, Shivajinagar", "area": "Shivajinagar",
+              "address": "11/12 Thube Park, Shivajinagar, Pune 411005", "phone": ""}
+    for sl in slugs:
+        url = f"https://sanchetihospital.org/doctors/{sl}/"
+        try:
+            name, specialty, sessions = parse_sancheti_profile(fetch(url))
+        except Exception as e:  # one bad page should not stop the rest
+            print(f"WARNING Sancheti {sl}: {e}", file=sys.stderr)
+            continue
+        if not name:
+            continue
+        doc = {"id": f"sancheti-{sl}", "name": name, "specialty": specialty, "qualifications": "",
+               "sourceName": "Sancheti Hospital", "sourceUrl": url}
+        add_doctor(acc, doc, clinic, sessions, checked_at)
+    return finish(acc)
+
+
+# Each source: (url, parser) for one-page hospitals, or (None, collector)
+# for hospitals that need several pages.
 SOURCES = {
     "Ruby Hall Clinic": (RUBY_URL, parse_ruby_hall),
+    "Jehangir Hospital": (JEHANGIR_URL, parse_jehangir),
+    "Sancheti Hospital": (None, collect_sancheti),
 }
 
 
@@ -204,9 +398,14 @@ def main() -> int:
 
     sanity: list[str] = []
     for name, (url, parser) in SOURCES.items():
+        if args.html and name != "Ruby Hall Clinic":
+            continue
         try:
-            html = Path(args.html).read_text(encoding="utf-8", errors="ignore") if args.html else fetch(url)
-            part = parser(html, now)
+            if url is None:
+                part = parser(now)
+            else:
+                html = Path(args.html).read_text(encoding="utf-8", errors="ignore") if args.html else fetch(url)
+                part = parser(html, now)
         except Exception as e:  # keep going with other hospitals
             errors.append(f"{name}: {e}")
             continue
