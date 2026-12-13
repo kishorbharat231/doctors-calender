@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import '../app_scope.dart';
 import '../models.dart';
 import 'doctor_screen.dart';
-import 'my_unlocks_screen.dart';
+import 'login_screen.dart';
+import 'my_doctors_screen.dart';
 import 'results_screen.dart';
 
 const _ink = Color(0xFF14202B);
@@ -23,7 +24,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: _tab == 0 ? const _SearchTab() : const MyUnlocksScreen(),
+      body: _tab == 0 ? const _SearchTab() : const MyDoctorsScreen(),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
         onDestinationSelected: (i) => setState(() => _tab = i),
@@ -127,6 +128,24 @@ class _SearchTabState extends State<_SearchTab> {
                           SizedBox(width: 4),
                           Text('Pune', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600)),
                         ]),
+                      ),
+                      const SizedBox(width: 4),
+                      IconButton(
+                        tooltip: AppScope.of(context).auth.isSignedIn ? 'Signed in' : 'Sign in',
+                        icon: Icon(
+                          AppScope.of(context).auth.isSignedIn ? Icons.account_circle : Icons.account_circle_outlined,
+                          color: Colors.white,
+                        ),
+                        onPressed: () {
+                          final auth = AppScope.of(context).auth;
+                          if (auth.isSignedIn) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('Signed in as ${auth.phone}. Manage it in My doctors.')),
+                            );
+                          } else {
+                            showLoginSheet(context);
+                          }
+                        },
                       ),
                     ]),
                     const SizedBox(height: 22),

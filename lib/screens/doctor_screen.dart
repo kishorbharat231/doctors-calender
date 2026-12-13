@@ -5,6 +5,7 @@ import '../app_scope.dart';
 import '../models.dart';
 import '../services/payments/payment_gateway.dart';
 import '../services/unlock_service.dart';
+import 'login_screen.dart';
 
 class DoctorScreen extends StatelessWidget {
   final String doctorId;
@@ -14,14 +15,28 @@ class DoctorScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final scope = AppScope.of(context);
     final unlocked = scope.unlocks.isUnlocked(doctorId);
+    final saved = scope.saved.contains(doctorId);
     return Scaffold(
       appBar: AppBar(
         actions: [
           if (unlocked)
             Padding(
-              padding: const EdgeInsets.only(right: 12),
-              child: Chip(label: Text('Unlocked · ${scope.unlocks.unlockFor(doctorId)!.daysLeft} days left')),
+              padding: const EdgeInsets.only(right: 4),
+              child: Chip(label: Text('Unlocked · ${scope.unlocks.unlockFor(doctorId)!.daysLeft} days')),
             ),
+          IconButton(
+            tooltip: saved ? 'Remove from My doctors' : 'Save to My doctors',
+            icon: Icon(saved ? Icons.bookmark : Icons.bookmark_outline),
+            onPressed: () async {
+              final ok = await showLoginSheet(context, reason: 'Sign in to save this doctor and find their timings quickly next time.');
+              if (!ok || !context.mounted) return;
+              await scope.saved.setSaved(doctorId, !saved);
+              if (!context.mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                content: Text(scope.saved.contains(doctorId) ? 'Saved to My doctors' : 'Removed from My doctors'),
+              ));
+            },
+          ),
         ],
       ),
       body: FutureBuilder<Doctor?>(

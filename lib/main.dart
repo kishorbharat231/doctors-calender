@@ -6,13 +6,21 @@ import 'data/repository.dart';
 import 'screens/home_screen.dart';
 import 'services/payments/payment_gateway.dart';
 import 'services/payments/simulated_gateway.dart';
+import 'services/auth_service.dart';
+import 'services/saved_doctors.dart';
 import 'services/unlock_service.dart';
 
 /// Doctor data collected nightly from hospital websites.
 final doctorDataUrl =
     Uri.parse('https://raw.githubusercontent.com/kishorbharat231/doctors-calender/main/data/doctors.json');
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  // Demo sign-in (code 123456) until Firebase phone auth is set up.
+  final auth = DemoAuthService();
+  await auth.restore();
+  final saved = SavedDoctors(auth);
+  await saved.load();
   // Demo wiring: both payment methods are simulated.
   // Production (see README):
   //   PaymentMethod.upi: RazorpayUpiGateway(FirebaseBackendApi()),
@@ -23,6 +31,8 @@ void main() {
       PaymentMethod.upi: SimulatedGateway(PaymentMethod.upi),
       PaymentMethod.googlePlay: SimulatedGateway(PaymentMethod.googlePlay),
     }),
+    auth: auth,
+    saved: saved,
   ));
 }
 
@@ -31,14 +41,24 @@ const brandTeal = Color(0xFF0F766E);
 class DoctorsCalendarApp extends StatelessWidget {
   final DoctorRepository repository;
   final UnlockService unlocks;
+  final AuthService auth;
+  final SavedDoctors saved;
 
-  const DoctorsCalendarApp({super.key, required this.repository, required this.unlocks});
+  const DoctorsCalendarApp({
+    super.key,
+    required this.repository,
+    required this.unlocks,
+    required this.auth,
+    required this.saved,
+  });
 
   @override
   Widget build(BuildContext context) {
     return AppScope(
       repository: repository,
       unlocks: unlocks,
+      auth: auth,
+      saved: saved,
       child: MaterialApp(
         title: 'Doctors Calendar',
         debugShowCheckedModeBanner: false,
