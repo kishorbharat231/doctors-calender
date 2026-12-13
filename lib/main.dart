@@ -1,3 +1,4 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
 import 'app_scope.dart';
@@ -7,6 +8,7 @@ import 'screens/home_screen.dart';
 import 'services/payments/payment_gateway.dart';
 import 'services/payments/simulated_gateway.dart';
 import 'services/auth_service.dart';
+import 'services/firebase_auth_service.dart';
 import 'services/saved_doctors.dart';
 import 'services/unlock_service.dart';
 
@@ -16,8 +18,15 @@ final doctorDataUrl =
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // Demo sign-in (code 123456) until Firebase phone auth is set up.
-  final auth = DemoAuthService();
+  // Real SMS sign-in through Firebase; falls back to demo mode
+  // (code 123456) if Firebase can't start.
+  AuthService auth;
+  try {
+    await Firebase.initializeApp();
+    auth = FirebaseAuthService();
+  } catch (_) {
+    auth = DemoAuthService();
+  }
   await auth.restore();
   final saved = SavedDoctors(auth);
   await saved.load();

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "477179751668",
+    "project_id": "doctors-calender",
+    "storage_bucket": "doctors-calender.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:477179751668:android:1691cc303e6b94af2642a1",
+        "android_client_info": {
+          "package_name": "in.punedoctors.doctors_calendar"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC3mrhW_ND0OYc9Qpro7zk34-uvjikOO7o"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
