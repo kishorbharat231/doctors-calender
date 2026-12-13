@@ -25,7 +25,9 @@ jobs:
           cache: true
 
       - name: Generate Android project files
-        run: flutter create --platforms=android --org in.punedoctors --project-name doctors_calendar .
+        run: |
+          flutter create --platforms=android --org in.punedoctors --project-name doctors_calendar .
+          rm -f test/widget_test.dart
 
       - name: Keep rules for Razorpay (release build shrinking)
         run: |
