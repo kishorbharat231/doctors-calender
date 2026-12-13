@@ -19,8 +19,8 @@ void main() {
       unlocks: _service(),
     ));
     await tester.pumpAndSettle();
-    expect(find.text('When is your doctor in the clinic?'), findsOneWidget);
-    expect(find.text('Pediatrician'), findsOneWidget);
+    expect(find.text('Find when your doctor\nis in the OPD'), findsOneWidget);
+    expect(find.text('Specialties'), findsOneWidget);
   });
 
   test('Free unlock grants 30 days and is used once', () {

@@ -8,8 +8,9 @@ class ResultsScreen extends StatefulWidget {
   final String initialQuery;
   final String? area;
   final String? specialty;
+  final bool initialAvailableToday;
 
-  const ResultsScreen({super.key, this.initialQuery = '', this.area, this.specialty});
+  const ResultsScreen({super.key, this.initialQuery = '', this.area, this.specialty, this.initialAvailableToday = false});
 
   @override
   State<ResultsScreen> createState() => _ResultsScreenState();
@@ -17,7 +18,7 @@ class ResultsScreen extends StatefulWidget {
 
 class _ResultsScreenState extends State<ResultsScreen> {
   late final TextEditingController _controller = TextEditingController(text: widget.initialQuery);
-  bool _availableToday = false;
+  late bool _availableToday = widget.initialAvailableToday;
   Future<List<Doctor>>? _results;
 
   @override
@@ -48,7 +49,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
       appBar: AppBar(
         title: TextField(
           controller: _controller,
-          autofocus: widget.initialQuery.isEmpty && widget.specialty == null,
+          autofocus: widget.initialQuery.isEmpty && widget.specialty == null && widget.area == null && !widget.initialAvailableToday,
           textInputAction: TextInputAction.search,
           onSubmitted: (_) => _refresh(),
           decoration: const InputDecoration(hintText: 'Search doctors', border: InputBorder.none),
