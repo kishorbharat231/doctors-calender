@@ -1,0 +1,42 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Free data: anyone signed in can read doctor and clinic basics.
+    match /doctors/{id} {
+      allow read: if request.auth != null;
+      allow write: if false; // admin / clinic portal only (Admin SDK)
+    }
+    match /clinics/{id} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+
+    // Paid data: readable only with an active unlock.
+    // Unlock doc id = "<uid>_<doctorId>", written only by the
+    // verifyPurchase Cloud Function after Google Play verification.
+    match /schedules/{id} {
+      allow read: if request.auth != null
+        && exists(/databases/$(database)/documents/unlocks/$(request.auth.uid + '_' + resource.data.doctorId))
+        && get(/databases/$(database)/documents/unlocks/$(request.auth.uid + '_' + resource.data.doctorId)).data.expiresAt > request.time;
+      allow write: if false;
+    }
+
+    match /unlocks/{id} {
+      allow read: if request.auth != null && resource.data.userId == request.auth.uid;
+      allow write: if false; // Cloud Function only
+    }
+
+    // Payment records: written only by Cloud Functions.
+    match /payments/{id} {
+      allow read: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow write: if false;
+    }
+
+    // Users can file "wrong timing" reports.
+    match /reports/{id} {
+      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
+      allow read, update, delete: if false;
+    }
+  }
+}
