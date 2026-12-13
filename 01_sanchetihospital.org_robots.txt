@@ -1,0 +1,111 @@
+User-agent: *
+Disallow: /wp-admin/
+Allow: /wp-admin/admin-ajax.php
+
+# Block Internal Search Results 
+Disallow: /?s=
+Disallow: /search/
+
+# Block RSS Feeds 
+Disallow: /feed/
+Disallow: */feed/
+Disallow: /comments/feed/
+
+# Block Paginated Pages 
+Disallow: /page/
+
+# Block UTM Parameters 
+Disallow: /*?utm_source=
+
+Sitemap: https://sanchetihospital.org/sitemap_index.xml
+
+# BEGIN Elementor Agent Ready
+
+User-agent: GPTBot
+Disallow: /wp-admin/
+Allow: /wp-admin/admin-ajax.php
+Disallow: /?s=
+Disallow: /search/
+Disallow: /feed/
+Disallow: */feed/
+Disallow: /comments/feed/
+Disallow: /page/
+Disallow: /*?utm_source=
+Content-Signal: search=yes, ai-input=yes, ai-train=no
+
+User-agent: ClaudeBot
+Disallow: /wp-admin/
+Allow: /wp-admin/admin-ajax.php
+Disallow: /?s=
+Disallow: /search/
+Disallow: /feed/
+Disallow: */feed/
+Disallow: /comments/feed/
+Disallow: /page/
+Disallow: /*?utm_source=
+Content-Signal: search=yes, ai-input=yes, ai-train=no
+
+User-agent: PerplexityBot
+Disallow: /wp-admin/
+Allow: /wp-admin/admin-ajax.php
+Disallow: /?s=
+Disallow: /search/
+Disallow: /feed/
+Disallow: */feed/
+Disallow: /comments/feed/
+Disallow: /page/
+Disallow: /*?utm_source=
+Content-Signal: search=yes, ai-input=yes, ai-train=no
+
+User-agent: Google-Extended
+Disallow: /wp-admin/
+Allow: /wp-admin/admin-ajax.php
+Disallow: /?s=
+Disallow: /search/
+Disallow: /feed/
+Disallow: */feed/
+Disallow: /comments/feed/
+Disallow: /page/
+Disallow: /*?utm_source=
+Content-Signal: search=yes, ai-input=yes, ai-train=no
+
+User-agent: Applebot-Extended
+Disallow: /wp-admin/
+Allow: /wp-admin/admin-ajax.php
+Disallow: /?s=
+Disallow: /search/
+Disallow: /feed/
+Disallow: */feed/
+Disallow: /comments/feed/
+Disallow: /page/
+Disallow: /*?utm_source=
+Content-Signal: search=yes, ai-input=yes, ai-train=no
+
+User-agent: Amazonbot
+Disallow: /wp-admin/
+Allow: /wp-admin/admin-ajax.php
+Disallow: /?s=
+Disallow: /search/
+Disallow: /feed/
+Disallow: */feed/
+Disallow: /comments/feed/
+Disallow: /page/
+Disallow: /*?utm_source=
+Content-Signal: search=yes, ai-input=yes, ai-train=no
+
+User-agent: meta-externalagent
+Disallow: /wp-admin/
+Allow: /wp-admin/admin-ajax.php
+Disallow: /?s=
+Disallow: /search/
+Disallow: /feed/
+Disallow: */feed/
+Disallow: /comments/feed/
+Disallow: /page/
+Disallow: /*?utm_source=
+Content-Signal: search=yes, ai-input=yes, ai-train=no
+
+User-agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=no
+
+# END Elementor Agent Ready

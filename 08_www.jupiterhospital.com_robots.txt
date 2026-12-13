@@ -1,0 +1,24 @@
+Sitemap: https://www.jupiterhospital.com/sitemap_index.xml
+
+User-agent: *
+Allow: /
+Disallow:/staging/
+Disallow:/mdl/
+Disallow:/old-website-backup/
+Disallow:/appointment/
+Disallow:/.well-known/
+Disallow: /dombivli/healthcheckup/
+Disallow: /catalogsearch/
+Disallow: /index.php/catalogsearch/
+Disallow: /wp-json/
+
+User-agent: OAI-SearchBot  
+Disallow: /admin/
+Disallow: /wp-admin/
+Disallow: /emailer/
+Disallow: /staging/
+Disallow: /autobackup/
+
+#WP Import Export Rule
+User-agent: *
+Disallow: /wp-content/uploads/wp-import-export-lite/

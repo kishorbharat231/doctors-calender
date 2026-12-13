@@ -1,0 +1,15 @@
+200 2388 https://sanchetihospital.org/robots.txt
+200 1495 https://sanchetihospital.org/sitemap_index.xml
+200 431014 https://sanchetihospital.org/doctors/
+200 302111 https://sanchetihospital.org/doctors/dr-chetan-pradhan/
+200 181 https://www.jehangirhospital.com/robots.txt
+200 1524 https://www.jehangirhospital.com/sitemap_index.xml
+200 1017164 https://www.jehangirhospital.com/find-a-doctor/
+200 554 https://www.jupiterhospital.com/robots.txt
+404 140455 https://www.jupiterhospital.com/sitemap.xml
+404 140455 https://www.jupiterhospital.com/pune/doctors
+404 265 https://www.sahyadrihospital.com/sitemap.xml
+200 2964 https://www.sahyadrihospital.com/doctors
+200 79 https://www.adityabirlahospital.com/robots.txt
+200 814 https://www.adityabirlahospital.com/sitemap.xml
+200 6892 https://www.adityabirlahospital.com/find-a-doctor/
