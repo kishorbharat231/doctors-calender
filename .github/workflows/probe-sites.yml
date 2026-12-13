@@ -1,0 +1,49 @@
+name: Probe hospital sites
+
+on:
+  workflow_dispatch:
+    inputs:
+      urls:
+        description: Space-separated extra URLs to fetch
+        required: false
+        default: ''
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch pages
+        env:
+          EXTRA: ${{ inputs.urls }}
+        run: |
+          mkdir -p probe
+          UA="Mozilla/5.0 (compatible; DoctorsCalendarBot/0.1; +https://github.com/kishorbharat231/doctors-calender)"
+          URLS="
+          https://www.manipalhospitals.com/robots.txt
+          https://www.manipalhospitals.com/pune/doctors-list/
+          https://www.apollohospitals.com/robots.txt
+          https://www.apollohospitals.com/book-doctor-appointment/pune
+          https://www.sahyadrihospital.com/robots.txt
+          https://www.sahyadrihospital.com/
+          https://www.rubyhall.com/robots.txt
+          https://www.rubyhall.com/
+          https://www.jehangirhospital.com/robots.txt
+          https://www.jehangirhospital.com/
+          https://www.dmhospital.org/robots.txt
+          https://www.dmhospital.org/
+          $EXTRA"
+          i=0
+          for u in $URLS; do
+            i=$((i+1))
+            name=$(printf "%02d_%s" $i "$(echo "$u" | sed 's#https\?://##; s#[^A-Za-z0-9._-]#_#g' | cut -c1-80)")
+            code=$(curl -sL -A "$UA" --max-time 40 -o "probe/$name" -w "%{http_code}" "$u" || echo ERR)
+            size=$(stat -c %s "probe/$name" 2>/dev/null || echo 0)
+            echo "$code $size $u" | tee -a probe/_index.txt
+            sleep 2
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: probe
+          path: probe/
+          retention-days: 3
