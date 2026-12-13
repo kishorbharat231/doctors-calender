@@ -67,6 +67,17 @@ class _Header extends StatelessWidget {
             if (doctor.registrationVerified)
               const Text('Registration verified',
                   style: TextStyle(color: Color(0xFF0F766E), fontWeight: FontWeight.w600, fontSize: 12)),
+            if (doctor.sourceName != null)
+              InkWell(
+                onTap: doctor.sourceUrl == null
+                    ? null
+                    : () => launchUrl(Uri.parse(doctor.sourceUrl!), mode: LaunchMode.externalApplication),
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text('Source: ${doctor.sourceName}',
+                      style: const TextStyle(fontSize: 12, decoration: TextDecoration.underline)),
+                ),
+              ),
           ]),
         ),
       ]);
@@ -402,7 +413,7 @@ class _SlotCard extends StatelessWidget {
               child: FilledButton.icon(
                 icon: const Icon(Icons.call),
                 label: const Text('Call clinic'),
-                onPressed: () => launchUrl(Uri(scheme: 'tel', path: clinic.phone)),
+                onPressed: clinic.phone.isEmpty ? null : () => launchUrl(Uri(scheme: 'tel', path: clinic.phone)),
               ),
             ),
             const SizedBox(width: 8),
@@ -410,10 +421,7 @@ class _SlotCard extends StatelessWidget {
               child: OutlinedButton.icon(
                 icon: const Icon(Icons.directions),
                 label: const Text('Directions'),
-                onPressed: () => launchUrl(
-                  Uri.parse('https://www.google.com/maps/search/?api=1&query=${clinic.lat},${clinic.lng}'),
-                  mode: LaunchMode.externalApplication,
-                ),
+                onPressed: () => launchUrl(clinic.mapsUri, mode: LaunchMode.externalApplication),
               ),
             ),
           ]),
@@ -421,7 +429,7 @@ class _SlotCard extends StatelessWidget {
           Text(
             slot.isStale
                 ? 'Not verified for $verifiedDays days. Please confirm with the clinic.'
-                : 'Verified $verifiedDays day${verifiedDays == 1 ? '' : 's'} ago',
+                : 'Checked $verifiedDays day${verifiedDays == 1 ? '' : 's'} ago',
             style: TextStyle(fontSize: 12, color: slot.isStale ? const Color(0xFFB45309) : const Color(0xFF5B6670)),
           ),
         ]),

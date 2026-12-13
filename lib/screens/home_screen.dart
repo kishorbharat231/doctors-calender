@@ -100,6 +100,7 @@ class _SearchTabState extends State<_SearchTab> {
               ],
             ),
           ),
+          const _DataStatus(),
           FutureBuilder(
             future: _filters,
             builder: (context, snap) {
@@ -160,4 +161,29 @@ class _SectionLabel extends StatelessWidget {
         child: Text(text.toUpperCase(),
             style: Theme.of(context).textTheme.labelMedium?.copyWith(color: const Color(0xFF5B6670), letterSpacing: 0.6)),
       );
+}
+
+class _DataStatus extends StatelessWidget {
+  const _DataStatus();
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder(
+      future: AppScope.of(context).repository.dataInfo(),
+      builder: (context, snap) {
+        final info = snap.data;
+        if (info == null) return const SizedBox.shrink();
+        final text = info.isSample
+            ? 'Showing sample doctors. Live hospital data is not available yet.'
+            : '${info.doctorCount} doctors from ${info.sources.isEmpty ? 'hospital websites' : info.sources.join(', ')}'
+                '${info.updatedAt == null ? '' : ' \u00b7 updated ${info.updatedAt!.day}/${info.updatedAt!.month}/${info.updatedAt!.year}'}';
+        return Container(
+          width: double.infinity,
+          color: info.isSample ? const Color(0xFFFFF4E5) : const Color(0xFFE6F2F1),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+          child: Text(text, style: const TextStyle(fontSize: 12.5)),
+        );
+      },
+    );
+  }
 }

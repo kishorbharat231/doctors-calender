@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
 
 import 'app_scope.dart';
+import 'data/remote_repository.dart';
 import 'data/repository.dart';
 import 'screens/home_screen.dart';
 import 'services/payments/payment_gateway.dart';
 import 'services/payments/simulated_gateway.dart';
 import 'services/unlock_service.dart';
+
+/// Doctor data collected nightly from hospital websites.
+final doctorDataUrl =
+    Uri.parse('https://raw.githubusercontent.com/kishorbharat231/doctors-calender/main/data/doctors.json');
 
 void main() {
   // Demo wiring: both payment methods are simulated.
@@ -13,7 +18,7 @@ void main() {
   //   PaymentMethod.upi: RazorpayUpiGateway(FirebaseBackendApi()),
   //   PaymentMethod.googlePlay: a Play Billing gateway (in_app_purchase).
   runApp(DoctorsCalendarApp(
-    repository: SampleDoctorRepository(),
+    repository: RemoteDoctorRepository(url: doctorDataUrl, fallback: SampleDoctorRepository()),
     unlocks: UnlockService(gateways: {
       PaymentMethod.upi: SimulatedGateway(PaymentMethod.upi),
       PaymentMethod.googlePlay: SimulatedGateway(PaymentMethod.googlePlay),

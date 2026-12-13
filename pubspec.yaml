@@ -10,6 +10,7 @@ dependencies:
   flutter:
     sdk: flutter
   url_launcher: ^6.3.0
+  http: ^1.2.0
   razorpay_flutter: ^1.4.0
   # Add when wiring the backend and Play Billing (see README):
   # firebase_core, firebase_auth, cloud_firestore, cloud_functions, in_app_purchase
