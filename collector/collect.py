@@ -23,7 +23,7 @@ from pathlib import Path
 import requests
 from bs4 import BeautifulSoup
 
-USER_AGENT = "DoctorsCalendarBot/0.1 (+https://github.com/kishorbharat231/doctors-calender)"
+USER_AGENT = "Mozilla/5.0 (compatible; DoctorsCalendarBot/0.1; +https://github.com/kishorbharat231/doctors-calender)"
 OUT = Path(__file__).resolve().parent.parent / "data" / "doctors.json"
 
 DAY_INDEX = {"mon": 1, "tue": 2, "wed": 3, "thu": 4, "fri": 5, "sat": 6, "sun": 7}
