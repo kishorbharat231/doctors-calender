@@ -1,0 +1,52 @@
+name: Probe hospital sites
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch pages
+        run: |
+          mkdir -p probe
+          UA="Mozilla/5.0 (compatible; DoctorsCalendarBot/0.1; +https://github.com/kishorbharat231/doctors-calender)"
+          URLS="
+          https://sanchetihospital.org/robots.txt
+          https://sanchetihospital.org/sitemap_index.xml
+          https://sanchetihospital.org/doctors/
+          https://sanchetihospital.org/doctors/dr-chetan-pradhan/
+          https://www.jehangirhospital.com/robots.txt
+          https://www.jehangirhospital.com/sitemap_index.xml
+          https://www.jehangirhospital.com/find-a-doctor/
+          https://www.jupiterhospital.com/robots.txt
+          https://www.jupiterhospital.com/sitemap.xml
+          https://www.jupiterhospital.com/pune/doctors
+          https://www.sahyadrihospital.com/sitemap.xml
+          https://www.sahyadrihospital.com/doctors
+          https://www.adityabirlahospital.com/robots.txt
+          https://www.adityabirlahospital.com/sitemap.xml
+          https://www.adityabirlahospital.com/find-a-doctor/
+          "
+          i=0
+          for u in $URLS; do
+            i=$((i+1))
+            name=$(printf "%02d_%s" $i "$(echo "$u" | sed 's#https\?://##; s#[^A-Za-z0-9._-]#_#g' | cut -c1-80)")
+            code=$(curl -sL -A "$UA" --max-time 40 -o "probe/$name" -w "%{http_code}" "$u" || echo ERR)
+            size=$(stat -c %s "probe/$name" 2>/dev/null || echo 0)
+            echo "$code $size $u" | tee -a probe/_index.txt
+            sleep 2
+          done
+
+      - name: Save pages to the probe-results branch
+        run: |
+          cd probe
+          git init -q -b probe-results
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A
+          git commit -qm "Probe results $(date -u +%FT%TZ)"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" probe-results
