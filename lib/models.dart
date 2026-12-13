@@ -124,7 +124,11 @@ class Unlock {
 
 const weekdayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
+/// True when the source lists the day but no clock times.
+bool isTimeUnknown(ScheduleSlot s) => s.start.isEmpty || s.end.isEmpty;
+
 String formatTime(String hhmm) {
+  if (hhmm.isEmpty) return '';
   final parts = hhmm.split(':');
   final h = int.parse(parts[0]);
   final m = parts[1];

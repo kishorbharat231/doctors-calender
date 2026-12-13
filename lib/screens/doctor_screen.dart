@@ -402,11 +402,17 @@ class _SlotCard extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             Expanded(child: Text('${clinic.name}, ${clinic.area}', style: const TextStyle(fontWeight: FontWeight.w600))),
-            Text('${formatTime(slot.start)} – ${formatTime(slot.end)}',
+            Text(isTimeUnknown(slot) ? 'Time not published' : '${formatTime(slot.start)} – ${formatTime(slot.end)}',
                 style: TextStyle(fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.primary)),
           ]),
           const SizedBox(height: 4),
           Text(clinic.address, style: const TextStyle(fontSize: 13, color: Color(0xFF5B6670))),
+          if (isTimeUnknown(slot))
+            const Padding(
+              padding: EdgeInsets.only(top: 4),
+              child: Text('The hospital lists this day but not the time. Call to confirm.',
+                  style: TextStyle(fontSize: 12, color: Color(0xFFB45309))),
+            ),
           const SizedBox(height: 10),
           Row(children: [
             Expanded(
@@ -429,7 +435,7 @@ class _SlotCard extends StatelessWidget {
           Text(
             slot.isStale
                 ? 'Not verified for $verifiedDays days. Please confirm with the clinic.'
-                : 'Checked $verifiedDays day${verifiedDays == 1 ? '' : 's'} ago',
+                : (verifiedDays == 0 ? 'Checked today on the hospital website' : 'Checked $verifiedDays day${verifiedDays == 1 ? '' : 's'} ago'),
             style: TextStyle(fontSize: 12, color: slot.isStale ? const Color(0xFFB45309) : const Color(0xFF5B6670)),
           ),
         ]),
