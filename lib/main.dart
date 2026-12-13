@@ -18,14 +18,16 @@ final doctorDataUrl =
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // Real SMS sign-in through Firebase; falls back to demo mode
-  // (code 123456) if Firebase can't start.
-  AuthService auth;
-  try {
-    await Firebase.initializeApp();
-    auth = FirebaseAuthService();
-  } catch (_) {
-    auth = DemoAuthService();
+  // Test mode (code 123456, no SMS) while the app is installed from APK
+  // files. Set to true once the app is installed from Google Play, where
+  // Firebase's phone check works without the browser step.
+  const useRealSms = false;
+  AuthService auth = DemoAuthService();
+  if (useRealSms) {
+    try {
+      await Firebase.initializeApp();
+      auth = FirebaseAuthService();
+    } catch (_) {}
   }
   await auth.restore();
   final saved = SavedDoctors(auth);
