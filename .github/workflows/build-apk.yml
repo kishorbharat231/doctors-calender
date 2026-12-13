@@ -54,8 +54,20 @@ jobs:
         run: flutter test
         continue-on-error: true
 
+      - name: Analyze (errors shown as annotations)
+        run: |
+          flutter analyze --no-fatal-infos --no-fatal-warnings > analyze.log 2>&1 || true
+          grep -E "^\s*error" analyze.log | head -25 | while IFS= read -r l; do echo "::error::$l"; done
+        continue-on-error: true
+
       - name: Build release APK
-        run: flutter build apk --release
+        run: |
+          set -o pipefail
+          flutter build apk --release 2>&1 | tee build.log
+
+      - name: Show build errors
+        if: failure()
+        run: grep -E "error|Error|FAILURE|What went wrong" -A3 build.log | head -40 | while IFS= read -r l; do echo "::error::$l"; done
 
       - name: Rename APK
         run: cp build/app/outputs/flutter-apk/app-release.apk doctors-calendar-${{ github.run_number }}.apk
