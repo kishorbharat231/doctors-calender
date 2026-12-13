@@ -50,7 +50,8 @@ def fetch(url: str) -> str:
     time.sleep(2)
     r = requests.get(url, headers={"User-Agent": USER_AGENT}, timeout=60)
     r.raise_for_status()
-    return r.text
+    # Servers often omit the charset; decode as UTF-8 so "·" and "–" survive.
+    return r.content.decode("utf-8", errors="replace")
 
 
 def to_24h(t: str) -> str | None:
@@ -201,6 +202,7 @@ def main() -> int:
     merged = {"doctors": [], "clinics": [], "schedules": []}
     used_sources, errors = [], []
 
+    sanity: list[str] = []
     for name, (url, parser) in SOURCES.items():
         try:
             html = Path(args.html).read_text(encoding="utf-8", errors="ignore") if args.html else fetch(url)
@@ -212,7 +214,10 @@ def main() -> int:
             used_sources.append(name)
             for k in merged:
                 merged[k].extend(part[k])
-        print(f"{name}: {len(part['doctors'])} doctors, {len(part['schedules'])} sessions")
+        timed = sum(1 for x in part["schedules"] if x["start"])
+        print(f"{name}: {len(part['doctors'])} doctors, {len(part['schedules'])} sessions, {timed} with times")
+        if part["schedules"] and timed == 0:
+            sanity.append(f"{name}: no session has a time; page format may have changed")
 
     if not merged["doctors"]:
         print("No doctors collected; keeping the previous file.", *errors, sep="\n", file=sys.stderr)
@@ -221,9 +226,9 @@ def main() -> int:
     data = {"generatedAt": now, "sources": used_sources, **merged}
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    for e in errors:
+    for e in errors + sanity:
         print("WARNING", e, file=sys.stderr)
-    return 0
+    return 1 if sanity else 0
 
 
 if __name__ == "__main__":
